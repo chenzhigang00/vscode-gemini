@@ -1,0 +1,126 @@
+{
+  "name": "vscode-gemini-sidebar",
+  "displayName": "Gemini Sidebar",
+  "description": "Gemini CLI in VS Code sidebar with real TUI terminal support.",
+  "version": "0.0.3",
+  "publisher": "zhigang",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onView:geminiView",
+    "onCommand:gemini.openCli",
+    "onCommand:gemini.restartCli",
+    "onCommand:gemini.paste"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "geminiSidebar",
+          "title": "Gemini",
+          "icon": "media/gemini.svg"
+        }
+      ]
+    },
+    "views": {
+      "geminiSidebar": [
+        {
+          "id": "geminiView",
+          "name": "Gemini CLI",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "gemini.openCli",
+        "title": "Gemini: Open CLI"
+      },
+      {
+        "command": "gemini.restartCli",
+        "title": "Gemini: Restart CLI",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "gemini.paste",
+        "title": "Gemini: Paste"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "gemini.restartCli",
+          "when": "view == geminiView",
+          "group": "navigation@1"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "gemini.paste",
+        "key": "ctrl+v",
+        "mac": "cmd+v",
+        "when": "focusedView == 'geminiView'"
+      },
+      {
+        "command": "-workbench.action.quickOpen",
+        "key": "ctrl+p",
+        "when": "focusedView == 'geminiView'"
+      }
+    ],
+    "configuration": {
+      "title": "Gemini Sidebar",
+      "properties": {
+        "geminiSidebar.command": {
+          "type": "string",
+          "default": "gemini",
+          "description": "Command used to start Gemini CLI."
+        },
+        "geminiSidebar.autoStartOnOpen": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically start Gemini when the sidebar view is shown."
+        },
+        "geminiSidebar.shellPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional custom shell path for PTY spawn. Leave empty to use VS Code/default shell."
+        },
+        "geminiSidebar.shellArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Optional custom shell args. If set, command is appended to these args."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "webpack",
+    "watch": "webpack --watch",
+    "package": "webpack --mode production --devtool hidden-source-map",
+    "pretest": "npm run compile"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "node-pty": "^1.2.0-beta.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/vscode": "^1.90.0",
+    "css-loader": "^7.1.2",
+    "style-loader": "^4.0.0",
+    "ts-loader": "^9.5.4",
+    "typescript": "^5.7.3",
+    "webpack": "^5.103.0",
+    "webpack-cli": "^6.0.0"
+  }
+}
