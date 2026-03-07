@@ -8,13 +8,20 @@ export interface PtyDataEvent {
   data: string;
 }
 
+export interface PtyErrorEvent {
+  id: string;
+  message: string;
+}
+
 export class TerminalManager implements vscode.Disposable {
   private readonly terminals = new Map<string, pty.IPty>();
   private readonly onDataEmitter = new vscode.EventEmitter<PtyDataEvent>();
   private readonly onExitEmitter = new vscode.EventEmitter<string>();
+  private readonly onErrorEmitter = new vscode.EventEmitter<PtyErrorEvent>();
 
   readonly onData = this.onDataEmitter.event;
   readonly onExit = this.onExitEmitter.event;
+  readonly onError = this.onErrorEmitter.event;
 
   createTerminal(id: string, command: string): void {
     if (this.terminals.has(id)) {
@@ -22,32 +29,37 @@ export class TerminalManager implements vscode.Disposable {
     }
 
     const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? os.homedir();
-    const env: { [key: string]: string } = {
-      ...(process.env as { [key: string]: string }),
-      TERM: "xterm-256color"
-    };
-
+    const env = this.getLaunchEnv();
     const { shell, args } = this.getLaunchConfig(command);
 
-    const proc = pty.spawn(shell, args, {
-      name: "xterm-256color",
-      cols: 80,
-      rows: 24,
-      cwd,
-      env,
-      handleFlowControl: false
-    });
+    try {
+      const proc = pty.spawn(shell, args, {
+        name: "xterm-256color",
+        cols: 80,
+        rows: 24,
+        cwd,
+        env,
+        handleFlowControl: false
+      });
 
-    proc.onData((data) => {
-      this.onDataEmitter.fire({ id, data });
-    });
+      proc.onData((data) => {
+        this.onDataEmitter.fire({ id, data });
+      });
 
-    proc.onExit(() => {
+      proc.onExit(() => {
+        this.onExitEmitter.fire(id);
+        this.terminals.delete(id);
+      });
+
+      this.terminals.set(id, proc);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.onErrorEmitter.fire({
+        id,
+        message: `Failed to start shell '${shell}' for '${command}': ${message}`
+      });
       this.onExitEmitter.fire(id);
-      this.terminals.delete(id);
-    });
-
-    this.terminals.set(id, proc);
+    }
   }
 
   writeToTerminal(id: string, data: string): void {
@@ -81,6 +93,19 @@ export class TerminalManager implements vscode.Disposable {
     }
     this.onDataEmitter.dispose();
     this.onExitEmitter.dispose();
+    this.onErrorEmitter.dispose();
+  }
+
+  private getLaunchEnv(): { [key: string]: string } {
+    const config = vscode.workspace.getConfiguration("geminiSidebar");
+    const extraEnv = config.get<Record<string, string>>("extraEnv", {});
+
+    return {
+      ...(process.env as { [key: string]: string }),
+      ...(extraEnv ?? {}),
+      TERM: "xterm-256color",
+      COLORTERM: "truecolor"
+    };
   }
 
   private getLaunchConfig(command: string): { shell: string; args: string[] } {
@@ -88,12 +113,7 @@ export class TerminalManager implements vscode.Disposable {
     const overrideShell = config.get<string>("shellPath", "").trim();
     const overrideArgs = config.get<string[]>("shellArgs", []);
 
-    const shell =
-      overrideShell ||
-      vscode.env.shell ||
-      (process.platform === "win32"
-        ? process.env.COMSPEC || "cmd.exe"
-        : process.env.SHELL || "/bin/bash");
+    const shell = overrideShell || vscode.env.shell || this.getDefaultShell();
 
     if (overrideArgs.length > 0) {
       return { shell, args: [...overrideArgs, command] };
@@ -111,5 +131,29 @@ export class TerminalManager implements vscode.Disposable {
     }
 
     return { shell, args: ["-lc", command] };
+  }
+
+  private getDefaultShell(): string {
+    if (process.platform === "win32") {
+      return process.env.COMSPEC || "cmd.exe";
+    }
+
+    const candidates = [
+      process.env.SHELL,
+      "/bin/bash",
+      "/usr/bin/bash",
+      "/bin/zsh",
+      "/usr/bin/zsh",
+      "/bin/sh",
+      "/usr/bin/sh"
+    ];
+
+    for (const candidate of candidates) {
+      if (candidate && candidate.trim()) {
+        return candidate;
+      }
+    }
+
+    return "/bin/sh";
   }
 }

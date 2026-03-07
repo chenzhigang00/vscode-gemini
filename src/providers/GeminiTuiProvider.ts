@@ -36,6 +36,16 @@ export class GeminiTuiProvider implements vscode.WebviewViewProvider, vscode.Dis
         }
         this.started = false;
         void this.view?.webview.postMessage({ type: "terminalExited" });
+      }),
+      this.terminalManager.onError((event) => {
+        if (event.id !== TERMINAL_ID) {
+          return;
+        }
+        this.started = false;
+        void this.view?.webview.postMessage({
+          type: "terminalStartupError",
+          message: event.message
+        });
       })
     );
   }

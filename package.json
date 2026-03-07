@@ -2,13 +2,29 @@
   "name": "vscode-gemini-sidebar",
   "displayName": "Gemini Sidebar",
   "description": "Gemini CLI in VS Code sidebar with real TUI terminal support.",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "publisher": "zhigang",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chenzhigang00/vscode-gemini.git"
+  },
+  "homepage": "https://github.com/chenzhigang00/vscode-gemini",
+  "bugs": {
+    "url": "https://github.com/chenzhigang00/vscode-gemini/issues"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },
   "categories": [
     "Other"
+  ],
+  "keywords": [
+    "gemini",
+    "terminal",
+    "sidebar",
+    "xterm",
+    "pty"
   ],
   "activationEvents": [
     "onView:geminiView",
@@ -98,6 +114,11 @@
           },
           "default": [],
           "description": "Optional custom shell args. If set, command is appended to these args."
+        },
+        "geminiSidebar.extraEnv": {
+          "type": "object",
+          "default": {},
+          "description": "Extra environment variables passed to Gemini CLI. Useful on Linux when PATH or API variables differ from the VS Code host environment."
         }
       }
     }
@@ -106,7 +127,12 @@
     "compile": "webpack",
     "watch": "webpack --watch",
     "package": "webpack --mode production --devtool hidden-source-map",
-    "pretest": "npm run compile"
+    "vscode:prepublish": "npm run package",
+    "pretest": "npm run compile",
+    "vsix:linux-x64": "npx @vscode/vsce package --target linux-x64",
+    "vsix:win32-x64": "npx @vscode/vsce package --target win32-x64",
+    "publish:linux-x64": "npx @vscode/vsce publish --target linux-x64",
+    "publish:win32-x64": "npx @vscode/vsce publish --target win32-x64"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",
@@ -120,6 +146,7 @@
     "style-loader": "^4.0.0",
     "ts-loader": "^9.5.4",
     "typescript": "^5.7.3",
+    "@vscode/vsce": "^3.6.2",
     "webpack": "^5.103.0",
     "webpack-cli": "^6.0.0"
   }

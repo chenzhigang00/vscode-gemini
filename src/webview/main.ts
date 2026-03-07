@@ -11,6 +11,7 @@ const vscode = acquireVsCodeApi();
 type HostMessage =
   | { type: "terminalOutput"; data: string }
   | { type: "terminalExited" }
+  | { type: "terminalStartupError"; message: string }
   | { type: "focusTerminal" }
   | { type: "viewVisible" }
   | { type: "pasteText"; text: string };
@@ -69,6 +70,10 @@ function init(): void {
       }
       case "terminalExited": {
         terminal.write("\r\n\x1b[31m[Gemini exited]\x1b[0m\r\n");
+        return;
+      }
+      case "terminalStartupError": {
+        terminal.write(`\r\n\x1b[31m[Gemini failed to start]\x1b[0m ${msg.message}\r\n`);
         return;
       }
       case "focusTerminal": {
